@@ -20,7 +20,15 @@ export class Achievements
         this.setItems()
         this.setGlobalProgress()
         this.setRewards()
-        this.setReset()
+
+        // Awards (name starting with "award") are real-world accolades the
+        // branch already won, not in-game tasks - show them as achieved
+        // from the start instead of waiting on a gameplay trigger
+        for(const [ name ] of achievementsData)
+        {
+            if(name.startsWith('award'))
+                this.groups.get(name).setProgress(1, true)
+        }
 
         const localAchievements = this.storage.get()
 
@@ -250,6 +258,11 @@ export class Achievements
         // Update
         this.rewards.update = () =>
         {
+            // Only the single hidden default reward remains (skin picker
+            // UI was removed) - nothing to lock/unlock
+            if(this.rewards.count <= 1)
+                return
+
             this.rewards.items.forEach(item =>
             {
                 // Unlock
@@ -508,44 +521,6 @@ export class Achievements
         })
     }
 
-    setReset()
-    {
-        const button = this.menu.instance.contentElement.querySelector('.js-button-reset')
-
-        let clickCount = 0
-
-        button.addEventListener('click', (event) =>
-        {
-            event.preventDefault()
-            clickCount++
-
-            if(clickCount === 1)
-            {
-                button.textContent = 'Are you sure?'
-            }
-
-            else if(clickCount === 2)
-            {
-                button.textContent = 'Definitely?'
-            }
-
-            else if(clickCount === 3)
-            {
-                button.textContent = 'Done!'
-                clickCount = 0
-                this.reset()
-            }
-        })
-
-        button.addEventListener('mouseleave', (event) =>
-        {
-            event.preventDefault()
-            clickCount = 0
-
-            button.textContent = 'Reset achievements'
-        })
-    }
-
     setProgress(name, progress)
     {
         const group = this.groups.get(name)
@@ -574,43 +549,6 @@ export class Achievements
         {
             this.storage.save()
         }
-    }
-
-    reset()
-    {
-        this.game.player.distanceDriven.reset()
-
-        this.groups.forEach(group =>
-        {
-            group.reset()
-        })
-
-        this.globalProgress.reset()
-        this.storage.save()
-        this.globalProgress.update()
-        this.rewards.update()
-
-        const landingLeaveAchievement = this.groups.get('landingLeave')
-        if(landingLeaveAchievement && this.game.world.areas.landing)
-        {
-            if(!this.game.world.areas.landing.isIn)
-                landingLeaveAchievement.setProgress(1)
-        }
-
-        const debugAchievement = this.groups.get('debug')
-        if(debugAchievement && this.game.debug.active)
-        {
-            debugAchievement.setProgress(1)
-        }
-
-        if(this.game.tornado)
-            this.game.tornado.achievementAchieved = false
-
-        if(this.game.world.rainLines)
-            this.game.world.rainLines.achievementAchieved = false
-
-        if(this.game.world.snow)
-            this.game.world.snow.achievementAchieved = false
     }
 
     // achieveAll()

@@ -396,6 +396,7 @@ export class AltarArea extends Area
                 this.updateText(this.value + 1)
                 this.game.player.die()
                 this.sounds.deathBell2.play()
+                window.open('https://docs.google.com/forms/u/0/', '_blank')
                 gsap.delayedCall(2.2, () =>
                 {
                     this.sounds.deathBell1.play()
@@ -507,9 +508,10 @@ export class AltarArea extends Area
     }
 
     /**
-     * Extra decoration placed near the altar (additive, doesn't touch the
-     * existing sculpted skulls - those are fused into the stone platform
-     * mesh itself and aren't separately swappable without a Blender edit).
+     * Extra decorations placed in a ring around the altar (additive, doesn't
+     * touch the existing sculpted skulls - those are fused into the stone
+     * platform mesh itself and aren't separately swappable without a
+     * Blender edit).
      */
     async setCrtMonitor()
     {
@@ -517,28 +519,50 @@ export class AltarArea extends Area
             [ 'altarCrtMonitor', 'altar/crt_monitor.glb', 'gltf' ],
         ])
 
-        const model = resources.altarCrtMonitor.scene
+        const source = resources.altarCrtMonitor.scene
 
         // The source file has an oddly large baked-in node scale (~100x) -
         // normalize it down to a sensible in-world prop height instead of
         // trying to match it against another object's size.
-        let box = new THREE.Box3().setFromObject(model)
+        let box = new THREE.Box3().setFromObject(source)
         let size = box.getSize(new THREE.Vector3())
-        model.scale.setScalar(1.4 / size.y)
+        source.scale.setScalar(1.4 / size.y)
 
-        box = new THREE.Box3().setFromObject(model)
+        box = new THREE.Box3().setFromObject(source)
         size = box.getSize(new THREE.Vector3())
-        const originToCenter = box.getCenter(new THREE.Vector3()).sub(model.position)
+        const originToCenter = box.getCenter(new THREE.Vector3()).sub(source.position)
 
-        // Sit it on the ground a few units off from the portal
-        const desiredCenter = new THREE.Vector3(
-            this.position.x + 4,
-            this.position.y + size.y * 0.5,
-            this.position.z + 2
-        )
-        model.position.copy(desiredCenter).sub(originToCenter)
+        // First one stays at its original ground-level spot next to the
+        // portal. The other 4 are pushed out to a much wider radius so
+        // they land on the actual ground past the stone platform's edge
+        // instead of sitting on top of the raised dais.
+        const offsets = [ new THREE.Vector2(4, 2) ]
 
-        const object = this.game.objects.add({ model })
-        this.objects.hideable.push(object.visual.object3D)
+        const ringRadius = 9
+        const ringCount = 4
+        for(let i = 0; i < ringCount; i++)
+        {
+            const angle = Math.PI / 6 + (i / ringCount) * Math.PI * 2
+            offsets.push(new THREE.Vector2(Math.cos(angle) * ringRadius, Math.sin(angle) * ringRadius))
+        }
+
+        for(let i = 0; i < offsets.length; i++)
+        {
+            // Reuse the already-loaded/scaled source for the first one,
+            // clone the transform hierarchy (geometry/materials stay
+            // shared) for the rest
+            const model = i === 0 ? source : source.clone()
+
+            const offset = offsets[i]
+            const desiredCenter = new THREE.Vector3(
+                this.position.x + offset.x,
+                this.position.y + size.y * 0.5,
+                this.position.z + offset.y
+            )
+            model.position.copy(desiredCenter).sub(originToCenter)
+
+            const object = this.game.objects.add({ model })
+            this.objects.hideable.push(object.visual.object3D)
+        }
     }
 }

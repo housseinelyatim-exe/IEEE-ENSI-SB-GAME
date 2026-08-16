@@ -13,22 +13,24 @@ export class ClosingManager
         this.game = Game.getInstance()
 
         this.game.inputs.addActions([
-            { name: 'close', categories: [ 'modal', 'menu', 'racing', 'cinematic', 'wandering' ], keys: [ 'Keyboard.Escape', 'Gamepad.cross' ] },
+            // Keyboard Escape covers every category, including racing (pausing
+            // the race). Gamepad circle excludes 'racing' - every face button
+            // is already used for driving there (cross/interact, circle/boost,
+            // square/brake, triangle/suspensions), so sharing it would fire
+            // "close" every time you boost mid-race. Racers pause via Start instead.
+            { name: 'close', categories: [ 'modal', 'menu', 'racing', 'cinematic', 'wandering' ], keys: [ 'Keyboard.Escape' ] },
+            { name: 'closeGamepad', categories: [ 'modal', 'menu', 'cinematic', 'wandering' ], keys: [ 'Gamepad.circle' ] },
             { name: 'pause', categories: [ 'modal', 'menu', 'racing', 'cinematic', 'wandering' ], keys: [ 'Gamepad.start' ] }
         ])
-        
+
         // Close input => Go through everything that can be closed
-        this.game.inputs.events.on('close', (action) =>
+        const closeHandler = (action) =>
         {
             if(action.active)
             {
-                // Whispers flag select => Close
-                if(this.game.world.whispers?.menu.inputFlag.isOpen)
-                    this.game.world.whispers.menu.inputFlag.close()
-
-                // Circuit flag select => Close
-                else if(this.game.world.areas?.circuit?.menu.inputFlag.isOpen)
-                    this.game.world.areas.circuit.menu.inputFlag.close()
+                // Circuit emoji select => Close
+                if(this.game.world.areas?.circuit?.menu.inputEmoji.isOpen)
+                    this.game.world.areas.circuit.menu.inputEmoji.close()
                 
                 // Modal open => Close
                 else if(this.game.modals.state === Modals.OPEN)
@@ -54,7 +56,9 @@ export class ClosingManager
                 else if(action.activeKeys.has('Keyboard.Escape'))
                     this.game.menu.open()
             }
-        })
+        }
+        this.game.inputs.events.on('close', closeHandler)
+        this.game.inputs.events.on('closeGamepad', closeHandler)
 
         // Pause input => Close menu or open menu  intro
         this.game.inputs.events.on('pause', (action) =>
