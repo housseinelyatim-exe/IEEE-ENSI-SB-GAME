@@ -130,13 +130,13 @@ export class ProjectsArea extends Area
 
         this.game.inputs.events.on('forward', (action) =>
         {
-            if(action.active && !action.activeKeys.has('Gamepad.r2'))
+            if(action.active && !action.activeKeys.has('Gamepad.r1'))
                 this.previous()
         })
 
         this.game.inputs.events.on('backward', (action) =>
         {
-            if(action.active && !action.activeKeys.has('Gamepad.l2'))
+            if(action.active && !action.activeKeys.has('Gamepad.l1'))
                 this.next()
         })
 

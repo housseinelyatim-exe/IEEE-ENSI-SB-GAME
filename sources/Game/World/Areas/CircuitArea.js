@@ -1464,7 +1464,7 @@ export class CircuitArea extends Area
     }
 
     /**
-     * Gamepad easter egg - L2, R2, click left stick (L3), click right stick
+     * Gamepad easter egg - L1, R1, click left stick (L3), click right stick
      * (R3), while racing, instantly finishes the race with a 10s time.
      * Listens to the raw gamepad button events (not the action system) so it
      * doesn't interfere with the throttle/brake/honk/zoom bindings already
@@ -1472,7 +1472,7 @@ export class CircuitArea extends Area
      */
     setKonamiCode()
     {
-        const sequence = [ 'l2', 'r2', 'l3', 'r3' ]
+        const sequence = [ 'l1', 'r1', 'l3', 'r3' ]
         const maxDelay = 3
 
         let progress = 0
