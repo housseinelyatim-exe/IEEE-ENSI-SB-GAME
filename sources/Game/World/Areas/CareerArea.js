@@ -153,7 +153,7 @@ export class CareerArea extends Area
     {
         this.interactivePoint = this.game.interactivePoints.create(
             this.year.group.position,
-            'Our Journey',
+            'Achievements',
             InteractivePoints.ALIGN_RIGHT,
             InteractivePoints.STATE_CONCEALED,
             () =>

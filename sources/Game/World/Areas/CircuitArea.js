@@ -55,6 +55,7 @@ export class CircuitArea extends Area
         this.setPodium()
         this.setData()
         this.setAchievement()
+        this.setKonamiCode()
 
         this.game.materials.getFromName('circuitBrand').map.minFilter = THREE.LinearFilter
         this.game.materials.getFromName('circuitBrand').map.magFilter = THREE.LinearFilter
@@ -1459,6 +1460,53 @@ export class CircuitArea extends Area
         this.events.on('boundingIn', () =>
         {
             this.game.achievements.setProgress('areas', 'circuit')
+        })
+    }
+
+    /**
+     * Gamepad easter egg - L2, R2, click left stick (L3), click right stick
+     * (R3), while racing, instantly finishes the race with a 10s time.
+     * Listens to the raw gamepad button events (not the action system) so it
+     * doesn't interfere with the throttle/brake/honk/zoom bindings already
+     * sharing those same buttons.
+     */
+    setKonamiCode()
+    {
+        const sequence = [ 'l2', 'r2', 'l3', 'r3' ]
+        const maxDelay = 3
+
+        let progress = 0
+        let lastTime = 0
+
+        this.game.inputs.gamepad.events.on('down', (button) =>
+        {
+            if(this.state !== CircuitArea.STATE_RUNNING)
+            {
+                progress = 0
+                return
+            }
+
+            const now = this.game.ticker.elapsed
+
+            if(now - lastTime > maxDelay)
+                progress = 0
+            lastTime = now
+
+            if(button.name === sequence[progress])
+            {
+                progress++
+
+                if(progress === sequence.length)
+                {
+                    progress = 0
+                    this.timer.startTime = this.game.ticker.elapsed - 10
+                    this.finish()
+                }
+            }
+            else
+            {
+                progress = button.name === sequence[0] ? 1 : 0
+            }
         })
     }
 
